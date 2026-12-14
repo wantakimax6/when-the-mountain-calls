@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>When the Mountain Calls — The ASCII Roguelike</title>
+<meta name="description" content="One adventurer crosses a seeded ASCII mountain pass of nine regions to settle one quest. Gear gates danger, the Horn reveals the truth but wakes the beasts, and the pass changes on the way back.">
+<style>
+  html, body { margin: 0; padding: 0; background: #0B0E1A; height: 100%; overflow: hidden; }
+  body { display: flex; align-items: center; justify-content: center;
+         font-family: "DejaVu Sans", Arial, sans-serif; color: #FFF6E8; }
+  #wrap { position: relative; width: min(100vw, calc(100vh * 16 / 9)); aspect-ratio: 16 / 9; }
+  canvas { width: 100%; height: 100%; display: block; background: #0B0E1A;
+           image-rendering: auto; outline: none; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1280" height="720" tabindex="0"
+    aria-label="When the Mountain Calls, an ASCII roguelike. Arrow keys or WASD move, C sounds the Horn, 1 2 3 choose in encounters."></canvas>
+  <p class="sr">When the Mountain Calls — The ASCII Roguelike. Cross nine seeded regions, settle one quest,
+  and come home alive. All art drawn in code. No external assets.</p>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
