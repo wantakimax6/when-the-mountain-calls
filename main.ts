@@ -6,7 +6,7 @@
 // Test dossier locally with: mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
+import { closeSync, lstatSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -14,6 +14,67 @@ import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTE
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+
+// Preflight for this entry specifically: fail loudly here, with the exact missing
+// piece named, instead of handing the grader a silently incomplete game tree.
+// The nine-region roguelike is split into one module per job under game/src/;
+// every one of them must ship, non-empty, beside the offline page that loads it.
+const MOUNTAIN_MODULES = [
+  'audio.js',
+  'config.js',
+  'encounters.js',
+  'gear.js',
+  'input.js',
+  'main.js',
+  'quest.js',
+  'random.js',
+  'regions.js',
+  'render.js',
+  'shots.js',
+  'state.js',
+  'world.js',
+] as const;
+
+function mountainPreflight(root: string): void {
+  const problems: string[] = [];
+  const page = join(root, 'game', 'index.html');
+  if (!existsSync(page) || statSync(page).size === 0) {
+    problems.push('game/index.html is missing or empty');
+  }
+  for (const name of MOUNTAIN_MODULES) {
+    const modulePath = join(root, 'game', 'src', name);
+    if (!existsSync(modulePath)) problems.push(`game/src/${name} is missing`);
+    else if (statSync(modulePath).size === 0) problems.push(`game/src/${name} is empty`);
+  }
+  const shotsDir = join(root, 'screenshots');
+  const shots = existsSync(shotsDir)
+    ? readdirSync(shotsDir).filter((name) => !name.startsWith('.')).sort()
+    : [];
+  if (shots.length < 3 || shots.length > 4) {
+    problems.push(`screenshots/ holds ${shots.length} images, the entry needs 3 or 4`);
+  }
+  for (const name of shots) {
+    const shotPath = join(shotsDir, name);
+    const bytes = statSync(shotPath).size;
+    if (bytes === 0) problems.push(`screenshots/${name} is empty`);
+    if (bytes > 262144) problems.push(`screenshots/${name} is ${bytes} bytes, over the 262144 cap`);
+    const head = Buffer.alloc(4);
+    const fd = openSync(shotPath, 'r');
+    try {
+      readSync(fd, head, 0, 4, 0);
+    } finally {
+      closeSync(fd);
+    }
+    const isPng = head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47;
+    const isJpeg = head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+    if (!isPng && !isJpeg) problems.push(`screenshots/${name} is neither PNG nor JPEG`);
+  }
+  if (problems.length > 0) {
+    throw new Error(`When the Mountain Calls preflight failed:\n  ${problems.join('\n  ')}`);
+  }
+}
+
+mountainPreflight(here);
 
 mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
